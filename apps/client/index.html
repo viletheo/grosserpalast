@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GrosserPalast</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game" tabindex="0"></canvas>
+    <p id="status" role="status">Loading…</p>
+    <p id="help">WASD move · Shift run · Space jump · Enter chat · click to look · Esc to release</p>
+    <div id="chat">
+      <ul id="messages" role="log" aria-label="Chat"></ul>
+      <input id="message" maxlength="200" autocomplete="off" placeholder="Press Enter to chat" aria-label="Message" />
+    </div>
+    <script type="module" src="/src/runtime/main.ts"></script>
+  </body>
+</html>
