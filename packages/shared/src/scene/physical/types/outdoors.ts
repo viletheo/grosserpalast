@@ -1,9 +1,10 @@
 import type { Vector } from "../../space/types/vector.js";
 import type { SCENERY } from "../constants/scenery.js";
+import type { SKIES } from "../constants/skies.js";
 import type { BackdropAtom } from "./atom.js";
 import type { Rgb } from "./surface.js";
 
-export type Hour = "day" | "night";
+export type Climate = keyof typeof SKIES;
 
 export type Sun = {
   readonly way: Vector;
@@ -26,7 +27,7 @@ export type Crowd = {
 };
 
 export type Outdoors = {
-  readonly hour: Hour;
+  readonly climate: Climate;
   readonly atoms: readonly BackdropAtom[];
   readonly crowds: readonly Crowd[];
 };
@@ -39,26 +40,15 @@ export type LandGrid = {
   readonly heights: readonly number[];
   readonly colors: readonly number[];
   readonly hidden: readonly number[];
+  readonly isSolid: boolean;
 };
 
-export type Tower = {
-  readonly center: Vector;
-  readonly width: number;
-  readonly deep: number;
-  readonly lip: number;
-  readonly tint: Rgb;
-  readonly shifts: readonly number[];
+export type ReachedCrowd = Crowd & {
+  readonly reached: number;
 };
 
-export type Pad = {
-  readonly center: readonly [x: number, z: number];
-  readonly size: readonly [wide: number, deep: number];
-  readonly lift: number;
-  readonly color: Rgb;
-};
-
-export type Edge = {
-  readonly from: Vector;
-  readonly to: Vector;
-  readonly shift: number;
+export type Fence = {
+  readonly low: number;
+  readonly high: number;
+  readonly lines: readonly (readonly [x: number, z: number, toX: number, toZ: number])[];
 };

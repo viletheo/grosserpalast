@@ -1,14 +1,14 @@
 import type { Vector } from "../../space/types/vector.js";
 import { DOWN, UP } from "../constants/directions.js";
-import { GEOMETRY, HEDGE_LEVELS, WALL_LEVELS } from "../constants/geometry.js";
-import { PAINT } from "../constants/paint.js";
+import { GEOMETRY, BULK_LEVELS, WALL_LEVELS } from "../constants/geometry.js";
 import type { Barrier } from "../types/fitting.js";
-import type { Look, Surface } from "../types/surface.js";
+import type { Frame, Look, Paint, Rgb, Surface } from "../types/surface.js";
 import type { Rail, Relief, Row, WallLine, WallLook, WallShape } from "../types/wall.js";
 import { add, opposite } from "../../space/rules/vector.js";
 import { crossOf, facingOf } from "./face.js";
 import { fade } from "./light.js";
 import { shapeOfLine, shapeOfRail, spansIn } from "./rail.js";
+import { frameFacing, panel } from "./solids.js";
 import { shell } from "./surfaces.js";
 
 export const band = (
@@ -101,13 +101,12 @@ export const solidWall = (
 
 export const openWall = (
   shape: WallShape,
-  { look: wall, height }: WallLook,
   { height: low, base, depth, look, top }: Barrier,
-  hedges?: Relief["hedges"],
+  bulks?: Relief["bulks"],
 ): Surface[] => {
-  const edge = (index: number) => hedges?.[index]?.top ?? low;
-  const deep = (step: number) => (index: number) => hedges?.[index]?.depths[step] ?? depth;
-  const front = HEDGE_LEVELS.map(
+  const edge = (index: number) => bulks?.[index]?.top ?? low;
+  const deep = (step: number) => (index: number) => bulks?.[index]?.depths[step] ?? depth;
+  const front = BULK_LEVELS.map(
     (level, step): Row => ({ inset: deep(step), height: (index) => edge(index) * level }),
   );
   const ends = [
@@ -143,7 +142,7 @@ export const openWall = (
     ] as const;
     return {
       points: corners.map(([place, inner]) =>
-        shape.at(place, inner * deep(HEDGE_LEVELS.length - 1)(place), edge(place)),
+        shape.at(place, inner * deep(BULK_LEVELS.length - 1)(place), edge(place)),
       ),
       facing: UP,
       part: top.part,
@@ -154,10 +153,6 @@ export const openWall = (
       ),
     };
   });
-  const open: Row[] = [
-    { inset: () => 0, height: edge },
-    { inset: () => 0, height: () => height },
-  ];
   const back: Row[] = [
     { inset: () => 0, height: () => -base },
     { inset: () => 0, height: () => 0 },
@@ -166,17 +161,28 @@ export const openWall = (
   const behind = { ...shape, inwards: (index: number) => opposite(shape.inwards(index)) };
   return [
     ...band(shape, front, look, (at) => fade(at, 0.5, 0.55)),
-    ...band(shape, open, wall, () => 1, 1),
-    ...band(behind, back, look, (at) => fade(at, 0.5, 0.55)).map((surface) => ({
-      ...surface,
-      solid: false,
-    })),
+    ...band(behind, back, look, (at) => fade(at, 0.5, 0.55)),
     ...cap,
     ...ends,
   ];
 };
 
-export const trimsAlong = (shape: WallShape, height: number): Surface[] => {
+export const skirt = (shape: WallShape, look: Look): Surface[] => {
+  const rows: Row[] = [
+    { inset: () => 0, height: () => -GEOMETRY.skirt },
+    { inset: () => 0, height: () => 0 },
+  ];
+  const behind = { ...shape, inwards: (index: number) => opposite(shape.inwards(index)) };
+  return band(behind, rows, look, () => 0.8).map((surface) => ({ ...surface, solid: false }));
+};
+
+export const edgeOf = (
+  shape: WallShape,
+  { look, barrier }: WallLook,
+  bulks?: Relief["bulks"],
+): Surface[] => (barrier ? openWall(shape, barrier, bulks) : skirt(shape, look));
+
+export const trimsAlong = (shape: WallShape, height: number, color: Rgb): Surface[] => {
   const { baseboard } = GEOMETRY;
   const out = 0.03;
   const strip = (
@@ -194,7 +200,7 @@ export const trimsAlong = (shape: WallShape, height: number): Surface[] => {
       facing: facing(index),
       part: "plain",
       solid: false,
-      color: PAINT.black,
+      color,
     }));
   return [
     ...strip([out, 0], [out, baseboard], shape.inwards),
@@ -204,18 +210,16 @@ export const trimsAlong = (shape: WallShape, height: number): Surface[] => {
   ];
 };
 
-export const trims = (rail: Rail, height: number): Surface[] =>
-  trimsAlong(shapeOfRail(rail), height);
+export const trims = (rail: Rail, height: number, color: Rgb): Surface[] =>
+  trimsAlong(shapeOfRail(rail), height, color);
 
 export const dressWall = (
   shape: WallShape,
   wall: WallLook,
-  { insets, hedges }: Relief,
+  { insets, bulks }: Relief,
 ): Surface[] => [
-  ...(wall.barrier
-    ? openWall(shape, wall, wall.barrier, hedges)
-    : solidWall(shape, wall, insets)),
-  ...(wall.trims ? trimsAlong(shape, wall.height) : []),
+  ...(wall.isOpen ? edgeOf(shape, wall, bulks) : solidWall(shape, wall, insets)),
+  ...(wall.trim && !wall.isOpen ? trimsAlong(shape, wall.height, wall.trim) : []),
 ];
 
 export const wall = (own: WallLine, look: WallLook): Surface[] => {
@@ -232,5 +236,19 @@ export const wall = (own: WallLine, look: WallLook): Surface[] => {
           skins: outer.map((_, index) => (skins?.[index] ? look.look : null)),
         })
       : []),
+  ];
+};
+
+export const lintel = (
+  frame: Frame,
+  width: number,
+  low: number,
+  tall: number,
+  wall: Paint,
+): Surface[] => {
+  const behind = frameFacing(frame.origin, opposite(frame.out));
+  return [
+    panel(frame, [0, low + tall / 2, 0], [width, tall], wall),
+    panel(behind, [0, low + tall / 2, 0.02], [width, tall], wall),
   ];
 };

@@ -1,4 +1,6 @@
 import { add } from "@rabbithxle/shared/scene/space/rules/vector";
+import { shifted } from "@rabbithxle/shared/scene/physical/rules/place";
+import type { SentShift } from "@rabbithxle/shared/scene/physical/types/block";
 import type { Vector } from "@rabbithxle/shared/scene/space/types/vector";
 import { PLAYER } from "../constants/player.js";
 import type { Intent, Stance, Triangle } from "../types/player.js";
@@ -12,6 +14,19 @@ export const eyesOf = ({ body, level }: Stance): Vector => {
 export const standAt = ([x, y, z]: Vector): Stance => {
   const level = y - PLAYER.eyes;
   return { body: { position: [x, level, z], velocity: [0, 0, 0], grounded: false }, level };
+};
+
+export const shiftStance = ({ body, level }: Stance, shift: SentShift): Stance => {
+  const [x, , z] = body.velocity;
+  const [c, s] = [Math.cos(shift[3]), Math.sin(shift[3])];
+  return {
+    body: {
+      ...body,
+      position: shifted(shift, body.position),
+      velocity: [x * c + z * s, body.velocity[1], z * c - x * s],
+    },
+    level: level + shift[1],
+  };
 };
 
 export const isFallen = ({ body }: Stance): boolean => body.position[1] < PLAYER.abyss - 1;

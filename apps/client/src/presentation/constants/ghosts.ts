@@ -14,8 +14,8 @@ export const LABEL = {
   line: 64,
   scale: 1 / 320,
   above: 0.3,
-  font: "34px system-ui, sans-serif",
-  idFont: "bold 44px monospace",
-  ink: "#ffffff",
-  paper: "rgb(16 24 32 / 75%)",
+  font: "300 34px ui-sans-serif, system-ui, sans-serif",
+  idFont: "500 36px ui-monospace, monospace",
+  ink: "#ececec",
+  paper: "rgb(8 8 8 / 58%)",
 } as const;

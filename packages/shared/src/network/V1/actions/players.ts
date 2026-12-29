@@ -1,8 +1,9 @@
 import { Action } from "@pendular/common";
 import { Empty } from "../schemas/empty.js";
+import { Moment } from "../schemas/moment.js";
 import { Player, PlayerId, PlayerPlace, PlayerView } from "../schemas/player.js";
 
-export const movePlayer = Action({ input: PlayerView, outputs: [Empty] });
+export const movePlayer = Action({ input: PlayerView, outputs: [Moment] });
 
 export const placePlayer = Action({ input: PlayerPlace, outputs: [Empty] });
 

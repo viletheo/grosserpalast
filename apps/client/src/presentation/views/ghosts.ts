@@ -10,13 +10,18 @@ import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { shifted } from "@rabbithxle/shared/scene/physical/rules/place";
+import type { SentShift } from "@rabbithxle/shared/scene/physical/types/block";
+import type { Vector } from "@rabbithxle/shared/scene/space/types/vector";
 import type { ShowMessage } from "../../application/types/chat.js";
+import type { Player } from "../../domain/types/ghost.js";
 import type { HidePlayer, ShowPlayer, View } from "../../application/types/ghost.js";
 import { GHOST, LABEL } from "../constants/ghosts.js";
-import { playerIdView } from "./player-id.js";
+import { playerNameView } from "./player-id.js";
 
 export const createGhosts = (
   game: Scene,
+  mirror: (place: Vector) => SentShift | undefined,
 ): {
   show: ShowPlayer;
   hide: HidePlayer;
@@ -26,7 +31,13 @@ export const createGhosts = (
 } => {
   const ghosts = new Map<
     string,
-    { root: TransformNode; head: TransformNode; goal: View; texture: DynamicTexture }
+    {
+      root: TransformNode;
+      head: TransformNode;
+      goal: View;
+      texture: DynamicTexture;
+      name: string | undefined;
+    }
   >();
   const said = new Map<string, readonly string[]>();
 
@@ -38,7 +49,7 @@ export const createGhosts = (
     return material;
   };
 
-  const write = (texture: DynamicTexture, id: string) => {
+  const write = (texture: DynamicTexture, player: Pick<Player, "id" | "name">) => {
     const pen = texture.getContext() as CanvasRenderingContext2D;
     const { width, line, messages, font, idFont, ink, paper } = LABEL;
     pen.clearRect(0, 0, width, line * (messages + 1));
@@ -55,13 +66,13 @@ export const createGhosts = (
       pen.fillStyle = ink;
       pen.fillText(shown, width / 2, (place + 0.5) * line + 2);
     };
-    const texts = said.get(id) ?? [];
+    const texts = said.get(player.id) ?? [];
     texts.forEach((text, index) => row(text, font, messages - texts.length + index));
-    row(playerIdView(id), idFont, messages);
+    row(playerNameView(player), idFont, messages);
     texture.update();
   };
 
-  const create = (id: string, goal: View) => {
+  const create = ({ id, name, ...goal }: Player) => {
     const { radius, height, eyes, alpha } = GHOST;
     const hue = [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 360, 7);
     const color = Color3.FromHSV(hue, 0.45, 1);
@@ -72,6 +83,7 @@ export const createGhosts = (
     body.parent = root;
     body.position.y = height / 2 - eyes;
     body.material = paint("body", color, alpha);
+    body.metadata = { casts: true };
     const visor = CreateBox("visor", { width: 0.34, height: 0.12, depth: 0.12 }, game);
     visor.parent = head;
     visor.position.z = radius - 0.03;
@@ -100,11 +112,11 @@ export const createGhosts = (
     tag.diffuseTexture = texture;
     tag.useAlphaFromDiffuseTexture = true;
     label.material = tag;
-    write(texture, id);
+    write(texture, { id, name });
     root.position.set(...goal.position);
     root.rotation.y = goal.turn;
     head.rotation.x = goal.tilt;
-    return { root, head, goal, texture };
+    return { root, head, goal, texture, name };
   };
 
   const hide: HidePlayer = (id) => {
@@ -113,16 +125,20 @@ export const createGhosts = (
   };
 
   return {
-    show: ({ id, ...goal }) => {
+    show: (player) => {
+      const { id, name, ...goal } = player;
       const ghost = ghosts.get(id);
-      if (ghost) ghost.goal = goal;
-      else ghosts.set(id, create(id, goal));
+      if (!ghost) return void ghosts.set(id, create(player));
+      ghost.goal = goal;
+      if (ghost.name === name) return;
+      ghost.name = name;
+      write(ghost.texture, player);
     },
     hide,
     say: ({ id, text }) => {
       said.set(id, [...(said.get(id) ?? []), text].slice(-LABEL.messages));
       const ghost = ghosts.get(id);
-      if (ghost) write(ghost.texture, id);
+      if (ghost) write(ghost.texture, { id, name: ghost.name });
     },
     clear: () => {
       [...ghosts.keys()].forEach(hide);
@@ -132,11 +148,12 @@ export const createGhosts = (
       const share = 1 - Math.exp(-GHOST.follow * seconds);
       const eyes = game.activeCamera?.position ?? Vector3.Zero();
       ghosts.forEach(({ root, head, goal }) => {
-        const place = new Vector3(...goal.position);
+        const shift = mirror(goal.position);
+        const place = new Vector3(...(shift ? shifted(shift, goal.position) : goal.position));
         const isFar = Vector3.Distance(root.position, place) > GHOST.farthest;
         Vector3.LerpToRef(root.position, place, isFar ? 1 : share, root.position);
         root.setEnabled(Vector3.Distance(root.position, eyes) > GHOST.nearest);
-        const turn = goal.turn - root.rotation.y;
+        const turn = goal.turn + (shift?.[3] ?? 0) - root.rotation.y;
         root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * share;
         head.rotation.x += (goal.tilt - head.rotation.x) * share;
       });

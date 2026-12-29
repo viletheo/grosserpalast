@@ -1,12 +1,12 @@
 import type { Vector } from "../../space/types/vector.js";
 import { GEOMETRY } from "../constants/geometry.js";
 import type { Solid, Triangle } from "../types/mesh.js";
-import type { Baked, Surface } from "../types/surface.js";
+import type { Surface, Touched } from "../types/surface.js";
 
 export const cellKey = (x: number, z: number): number =>
   (Math.floor(x) + 4096) * 8192 + Math.floor(z) + 4096;
 
-export const isSolid = ({ points, part, solid }: Baked): boolean => {
+export const isSolid = ({ points, part, solid }: Touched): boolean => {
   if (solid !== undefined) return solid;
   if (part === "shade") return false;
   const spread = ([0, 1, 2] as const).map((axis) => {
@@ -19,7 +19,7 @@ export const isSolid = ({ points, part, solid }: Baked): boolean => {
 export const loose = (surfaces: readonly Surface[]): Surface[] =>
   surfaces.map((surface) => ({ ...surface, solid: surface.part === "hull" }));
 
-export const solidOf = (surfaces: readonly Baked[]): Solid => {
+export const solidOf = (surfaces: readonly Touched[]): Solid => {
   const triangles: number[] = [];
   const cells = new Map<number, number[]>();
   surfaces.filter(isSolid).forEach(({ points }) => {
@@ -88,13 +88,15 @@ export const trianglesNear = (
     const at = item * 9 + corner * 3;
     return [triangles[at] ?? 0, triangles[at + 1] ?? 0, triangles[at + 2] ?? 0];
   };
-  return [...found]
-    .map((item): Triangle => [cornerOf(item, 0), cornerOf(item, 1), cornerOf(item, 2)])
-    .filter((triangle) =>
-      ([0, 1, 2] as const).every(
-        (axis) =>
-          Math.max(...triangle.map((point) => point[axis])) >= low[axis] &&
-          Math.min(...triangle.map((point) => point[axis])) <= high[axis],
-      ),
-    );
+  const isNear = (item: number): boolean =>
+    ([0, 1, 2] as const).every((axis) => {
+      const at = item * 9 + axis;
+      const [a, b, c] = [triangles[at] ?? 0, triangles[at + 3] ?? 0, triangles[at + 6] ?? 0];
+      return Math.max(a, b, c) >= low[axis] && Math.min(a, b, c) <= high[axis];
+    });
+  const near: Triangle[] = [];
+  found.forEach((item) => {
+    if (isNear(item)) near.push([cornerOf(item, 0), cornerOf(item, 1), cornerOf(item, 2)]);
+  });
+  return near;
 };

@@ -1,6 +1,6 @@
 import type { Vector } from "../../space/types/vector.js";
 import type { Barrier } from "./fitting.js";
-import type { Look, Paint } from "./surface.js";
+import type { Look, Paint, Rgb } from "./surface.js";
 
 export type WallShape = {
   readonly count: number;
@@ -35,20 +35,21 @@ export type Pipe = {
   readonly paint: Paint;
 };
 
-export type Hedge = {
+export type Bulk = {
   readonly top: number;
   readonly depths: readonly number[];
 };
 
 export type Relief = {
   readonly insets?: readonly (readonly number[])[];
-  readonly hedges?: readonly Hedge[];
+  readonly bulks?: readonly Bulk[];
 };
 
 export type WallLook = {
   readonly look: Look;
   readonly height: number;
-  readonly trims: boolean;
+  readonly trim: Rgb | null;
+  readonly isOpen: boolean;
   readonly barrier: Barrier | null;
 };
 

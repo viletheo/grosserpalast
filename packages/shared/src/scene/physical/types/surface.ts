@@ -1,17 +1,14 @@
 import type { Vector } from "../../space/types/vector.js";
+import type { SKINS } from "../constants/skins.js";
+import type { TEXTURES } from "../constants/textures.js";
+import type { RoomSun } from "./daylight.js";
+import type { Climate } from "./outdoors.js";
 
-export type Part =
-  | "floor"
-  | "ceiling"
-  | "plain"
-  | "shade"
-  | "ground"
-  | "leaves"
-  | "rock"
-  | "day"
-  | "night"
-  | "windows"
-  | "hull";
+export type TextureName = keyof typeof TEXTURES;
+
+export type SkinName = keyof typeof SKINS;
+
+export type Part = "plain" | "shade" | "hull" | Climate | TextureName | SkinName;
 
 export type VisiblePart = Exclude<Part, "hull">;
 
@@ -40,7 +37,10 @@ export type Surface = {
   readonly normals?: readonly Vector[];
   readonly alphas?: readonly number[];
   readonly glow?: number;
+  readonly sway?: readonly number[];
   readonly solid?: boolean;
+  readonly probe?: Vector;
+  readonly sunny?: number;
 };
 
 export type SpreadPoint = {
@@ -70,6 +70,7 @@ export type Lighting = {
   readonly ambient: Rgb;
   readonly changing?: AmbientPath;
   readonly lamps: readonly Lamp[];
+  readonly sun?: RoomSun;
 };
 
 export type Baked = {
@@ -80,4 +81,9 @@ export type Baked = {
   readonly blends?: boolean;
   readonly uvs?: readonly Uv[];
   readonly tints: readonly (readonly [red: number, green: number, blue: number, alpha: number])[];
+  readonly normals?: readonly Vector[];
+  readonly lights?: readonly (readonly [red: number, green: number, blue: number, sway: number])[];
+  readonly ways?: readonly Vector[];
 };
+
+export type Touched = Pick<Baked, "points" | "part" | "solid">;

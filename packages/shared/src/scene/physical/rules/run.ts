@@ -4,6 +4,7 @@ import type { Edges } from "../../space/types/path.js";
 import type { Vector } from "../../space/types/vector.js";
 import { DOWN, UP } from "../constants/directions.js";
 import { FLOOR_LANES, GEOMETRY, WALL_LEVELS } from "../constants/geometry.js";
+import { SUNS } from "../constants/outdoors.js";
 import type { Gap, QuiltPoint, Run, RunLook, Station } from "../types/strip.js";
 import type { Surface } from "../types/surface.js";
 import { fade } from "./light.js";
@@ -229,7 +230,7 @@ export const run = (
               facing: UP,
               part: "plain",
               color: look.crest.color,
-              glow: look.sky === "night" ? 0.3 : 0.7,
+              glow: 0.7 * (SUNS[look.sky].ambient[1] + SUNS[look.sky].direct[1]),
               solid: false,
             },
           ];

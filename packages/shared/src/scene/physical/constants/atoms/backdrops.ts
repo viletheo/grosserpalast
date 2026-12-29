@@ -1,9 +1,7 @@
-import { facades, pads, towers } from "../../rules/outdoors/city.js";
+import { fence } from "../../rules/outdoors/fence.js";
 import { land } from "../../rules/outdoors/land.js";
 
 export const BACKDROPS = {
-  facades,
+  fence,
   land,
-  pads,
-  towers,
 } as const;

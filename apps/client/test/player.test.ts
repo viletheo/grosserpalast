@@ -141,7 +141,7 @@ test("if it falls out of the map, it stops and waits for the server", () => {
 
 test("a closed exit stops the player, and an open one lets it through", () => {
   const walk = (closed: SentPlace["closed"]) => {
-    const barriers = barriersOf({ sides: [], marks: [], closed });
+    const barriers = barriersOf({ closed });
     let body: Body = { position: [0, 0.1, 4], velocity: [0, 0, 0], grounded: false };
     for (let tick = 0; tick < 90; tick += 1) {
       const near = [...ROOMS.corridor(body.position, PLAYER), ...barriers];

@@ -10,7 +10,7 @@ export const unpackColor = (color: number): Rgb => [
 ];
 
 export const land = (
-  { left, back, columns, cell, heights, colors, hidden }: LandGrid,
+  { left, back, columns, cell, heights, colors, hidden, isSolid }: LandGrid,
   look: Look,
 ): Surface[] => {
   const rows = heights.length / columns;
@@ -38,6 +38,7 @@ export const land = (
       return {
         points: own.map(({ point }) => point),
         facing: UP,
+        solid: isSolid,
         part: look.part,
         color: look.color,
         colors: own.map(({ color }) => color),

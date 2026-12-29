@@ -1,6 +1,6 @@
 # GrosserPalast
 
-A first-person walk through an impossible building, shared with whoever else is in it. Offices turn into maintenance tunnels, greenhouses, forests, caves and rooftops, and everything in them is built by code.
+A first-person walk through an impossible place, shared with whoever else is there. Follow the tiled halls towards sunlit streets, take a shortcut through a garden or disappear into the limestone. A walk that starts under green lamps might end at a frozen waterfall, on a street in the snow or beside a dry fountain in the sun.
 
 Play it at [grosser.viletheo.com](https://grosser.viletheo.com).
 

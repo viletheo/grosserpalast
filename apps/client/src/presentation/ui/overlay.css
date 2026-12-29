@@ -1,0 +1,336 @@
+#overlay {
+  --ink: #ececec;
+  --ink-muted: rgb(236 236 236 / 80%);
+  --edge: 0 0 1px rgb(0 0 0 / 70%), 0 0 3px rgb(0 0 0 / 55%), 0 1px 6px rgb(0 0 0 / 40%);
+  --line: rgb(236 236 236 / 34%);
+  --plate: rgb(236 236 236 / 6%);
+  --shape: 10px;
+  --u: 34px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --slow: 800ms;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+  font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: var(--edge);
+}
+
+#overlay button,
+#overlay input {
+  pointer-events: auto;
+}
+
+#overlay .plate {
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: var(--shape);
+  background: var(--plate);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 16%),
+    0 1px 6px rgb(0 0 0 / 18%);
+  color: var(--ink);
+}
+
+#overlay .status,
+#overlay .key,
+#overlay .keyboard-free,
+#overlay .keyboard-info {
+  height: var(--u);
+  box-sizing: border-box;
+  font: 500 12px/1 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+
+.status {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  margin: 0;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  transition: background var(--slow) var(--ease);
+}
+
+.dot.is-live {
+  background: var(--ink);
+}
+
+.keyboard {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 6px;
+  width: calc(15 * var(--u) + 14 * 6px);
+  box-sizing: border-box;
+}
+
+.keyboard-row {
+  display: flex;
+  gap: 6px;
+}
+
+.key-ghost {
+  height: var(--u);
+  border: 1px solid rgb(236 236 236 / 7%);
+  color: rgb(236 236 236 / 22%);
+  font: 500 12px/1 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
+#overlay .keyboard-info {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--u);
+  min-width: 0;
+  padding: 0;
+}
+
+#overlay .keyboard-free {
+  position: absolute;
+  top: 0;
+  right: calc(var(--u) + 6px);
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+#overlay .keyboard-free .m4x-button__spinner {
+  display: none;
+}
+
+#overlay .keyboard-free .m4x-button__content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#overlay .keyboard-free:hover {
+  border-color: rgb(236 236 236 / 60%);
+}
+
+.keyboard-hint {
+  color: var(--ink-muted);
+}
+
+.bindings {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.binding {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.binding dt kbd {
+  font: 500 12px/1 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+
+.binding dd {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.key {
+  min-width: 0;
+  padding: 0 4px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform var(--slow) var(--ease),
+    background var(--slow) var(--ease),
+    border-color var(--slow) var(--ease);
+}
+
+#overlay .key:hover {
+  border-color: rgb(236 236 236 / 40%);
+}
+
+#overlay .keyboard-free[data-down],
+#overlay .key[data-down] {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+  background: var(--ink);
+  color: #080808;
+  text-shadow: none;
+  transition-duration: 60ms;
+}
+
+.corner {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: min(360px, 42vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+#overlay .profile {
+  height: var(--u);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 12px/1 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-shadow: inherit;
+  transition: border-color var(--slow) var(--ease);
+}
+
+#overlay .profile:hover,
+#overlay .profile:focus-within {
+  border-color: rgb(236 236 236 / 40%);
+}
+
+#overlay .profile.is-open {
+  width: 100%;
+  padding-right: 0;
+}
+
+.profile-figure {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 70%)) drop-shadow(0 0 3px rgb(0 0 0 / 45%));
+}
+
+.chat {
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: border-color var(--slow) var(--ease);
+}
+
+#overlay .chat:focus-within {
+  border-color: rgb(236 236 236 / 40%);
+}
+
+.lines {
+  display: grid;
+  gap: 10px;
+  max-height: 34vh;
+  padding: 12px 14px;
+  overflow: hidden;
+}
+
+.lines:empty {
+  display: none;
+}
+
+.line {
+  margin: 0;
+  overflow-wrap: anywhere;
+  animation: rise var(--slow) var(--ease) both;
+}
+
+.line-author {
+  display: block;
+  color: var(--ink-muted);
+  font: 500 11px/1.6 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+}
+
+#overlay .profile .m4x-button__spinner {
+  display: none;
+}
+
+#overlay .profile .m4x-button__content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#overlay .profile .m4x-field {
+  flex: 1;
+}
+
+#overlay .profile .m4x-field__box,
+#overlay .chat .m4x-field__box {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#overlay .profile-input,
+#overlay .chat-input {
+  width: 100%;
+  height: var(--u);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  padding: 0 14px;
+  font: 500 12px/1 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  text-shadow: inherit;
+  outline: none;
+}
+
+#overlay .profile-input {
+  height: calc(var(--u) - 4px);
+  padding-left: 0;
+}
+
+#overlay .lines:not(:empty) + * {
+  border-top: 1px solid var(--line);
+}
+
+#overlay .profile-input::placeholder,
+#overlay .chat-input::placeholder {
+  color: var(--ink-muted);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #overlay *,
+  #overlay *::before,
+  #overlay *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

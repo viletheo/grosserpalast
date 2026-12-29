@@ -6,7 +6,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Scene } from "@babylonjs/core/scene.js";
 
 export const createGame = (canvas: HTMLCanvasElement): Scene => {
-  const game = new Scene(new Engine(canvas, true));
+  const game = new Scene(new Engine(canvas, true, { powerPreference: "high-performance", stencil: false }));
   game.clearColor = Color4.FromHexString("#0b0d11ff");
 
   const sky = new HemisphericLight("sky", Vector3.Up(), game);

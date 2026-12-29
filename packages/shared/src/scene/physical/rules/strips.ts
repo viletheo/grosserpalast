@@ -28,7 +28,6 @@ export const lanes = (
   hint: Vector,
   colorOf: (side: number) => Rgb,
   dark: number,
-  stretch = 1,
   glow?: number,
 ): Surface[] =>
   FLOOR_LANES.slice(1).flatMap((_, lane) =>
@@ -55,7 +54,7 @@ export const lanes = (
         solid: true,
         color: look.color,
         colors: corners.map(({ side }) => colorOf(side)),
-        uvs: corners.map(({ side, own }): Uv => uvOf(look, side, own.along * stretch)),
+        uvs: corners.map(({ side, own }): Uv => uvOf(look, side, own.along)),
         shades: corners.map(({ edge }) => (glow === undefined ? fade(edge, 0.9, dark) : 1)),
         ...(glow === undefined ? {} : { glow }),
       };
@@ -84,15 +83,14 @@ export const sideShape = ({ stops, first, last }: Hall, side: -1 | 1): WallShape
 
 export const reliefOf = (stops: readonly Stop[], hand: 0 | 1): Relief => ({
   ...(stops[0]?.insets ? { insets: stops.map(({ insets }) => insets?.[hand] ?? []) } : {}),
-  ...(stops[0]?.hedges
-    ? { hedges: stops.map(({ hedges }) => hedges?.[hand] ?? { top: 0, depths: [] }) }
+  ...(stops[0]?.bulks
+    ? { bulks: stops.map(({ bulks }) => bulks?.[hand] ?? { top: 0, depths: [] }) }
     : {}),
 });
 
 export const hall = (own: Hall, look: HallLook): Surface[] => {
-  const { floor, trail, stripe, ceiling, panels, wall, isStepped } = look;
+  const { floor, trail, stripe, ceiling, wall, isStepped } = look;
   const stops = own.stops.slice(own.first, own.last + 1);
-  const isSky = wall.barrier !== null;
   const isRough = stops[0]?.drops !== undefined;
   const levels = stops.slice(1).flatMap((to, index) => {
     const from = stops[index] ?? to;
@@ -105,7 +103,7 @@ export const hall = (own: Hall, look: HallLook): Surface[] => {
     const places = Array.from({ length: own.last - own.first + 1 }, (_, step) => own.first + step);
     return [
       ...dressWall(shape, wall, reliefOf(own.stops, hand)),
-      ...(isSky
+      ...(wall.isOpen
         ? []
         : shell({
             inner: places.map((place) => shape.at(place, 0, 0)),
@@ -120,16 +118,16 @@ export const hall = (own: Hall, look: HallLook): Surface[] => {
     ...levels.flatMap((pair) =>
       lanes(pair, floor, () => 0, UP, (side) => trailColor(floor, trail, Math.abs(side)), 0.55),
     ),
-    ...lanes(
-      stops,
-      ceiling,
-      ({ drops }, lane) => wall.height - (drops?.[lane] ?? 0),
-      DOWN,
-      () => ceiling.color,
-      isRough ? 1 : 0.55,
-      panels,
-      isSky ? 1 : undefined,
-    ),
+    ...(wall.isOpen
+      ? []
+      : lanes(
+          stops,
+          ceiling,
+          ({ drops }, lane) => wall.height - (drops?.[lane] ?? 0),
+          DOWN,
+          () => ceiling.color,
+          isRough ? 1 : 0.55,
+        )),
     ...(stripe
       ? levels.flatMap((pair) => {
           const line = (side: number) => pair.map(({ point }) => bendPoint(point, side, 0.006));

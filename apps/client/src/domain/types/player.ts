@@ -1,3 +1,4 @@
+import type { SentShift } from "@rabbithxle/shared/scene/physical/types/block";
 import type { Vector } from "@rabbithxle/shared/scene/space/types/vector";
 
 export type Triangle = readonly [Vector, Vector, Vector];
@@ -20,7 +21,9 @@ export type Stance = {
 
 export type StanceHolder = {
   readonly current: () => Stance | undefined;
+  readonly trail: () => readonly Vector[];
   readonly change: (stance: Stance) => void;
+  readonly shift: (by: SentShift) => void;
 };
 
 export type Intent = {

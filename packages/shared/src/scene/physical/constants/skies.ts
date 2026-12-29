@@ -11,58 +11,53 @@ void main(void) {
 }
 `;
 
-export const SKY_NOISE = `
+const AIR = `
 precision highp float;
 varying vec3 vPlace;
 uniform vec3 cameraPosition;
+
 float hash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
+  return fract(sin(dot(p, vec2(123.45, 54.321))) * 4318.11);
 }
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-    f.y);
+
+float mist(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+  return mix(mix(hash(cell), hash(cell + vec2(1, 0)), f.x),
+             mix(hash(cell + vec2(0, 1)), hash(cell + vec2(1)), f.x), f.y);
 }
-float layers(vec2 p) {
-  return noise(p) * 0.5 + noise(p * 2.03) * 0.25 + noise(p * 4.1) * 0.125 + noise(p * 8.2) * 0.0625;
+
+vec3 air(vec3 rim, vec3 high, vec3 tint, vec3 light, float cover) {
+  vec3 v = normalize(vPlace - cameraPosition);
+  float elevation = max(v.y, 0.0);
+  vec2 p = v.xz * 2.8 / (elevation + 0.14);
+  float billow = mist(p) * 0.53 + mist(p * 2.4) * 0.27 + mist(p * 5.0) * 0.13 + mist(p * 11.0) * 0.07;
+  float alignment = max(0.0, dot(v, normalize(light)));
+  vec3 sky = mix(rim, high, smoothstep(0.0, 0.87, pow(elevation, 0.63)));
+  vec3 cloud = mix(rim, vec3(1.0), billow * 0.79);
+  sky = mix(sky, cloud, smoothstep(cover, cover + 0.26, billow) * smoothstep(0.0, 0.18, elevation));
+  return sky + tint * (0.29 * pow(alignment, 14.0) + 0.28 * pow(alignment, 120.0)
+                     + 0.85 * smoothstep(0.99953, 0.99971, alignment));
 }
 `;
 
-export const DAY_FRAGMENT = `
-${SKY_NOISE}
+export const SKIES = {
+  day: AIR + `
 void main(void) {
-  vec3 way = normalize(vPlace - cameraPosition);
-  float rise = way.y;
-  vec3 color = mix(vec3(0.8, 0.89, 0.92), vec3(0.27, 0.55, 0.86), pow(clamp(rise, 0.0, 1.0), 0.6));
-  float cover = layers(way.xz / (max(rise, 0.02) + 0.22) * 1.3 + 3.0);
-  color = mix(color, vec3(1.0), smoothstep(0.46, 0.72, cover) * smoothstep(0.02, 0.25, rise) * 0.9);
-  float sun = max(0.0, dot(way, normalize(vec3(0.45, 0.62, 0.64))));
-  color += vec3(1.0, 0.86, 0.6) * (pow(sun, 900.0) * 1.2 + pow(sun, 14.0) * 0.18);
-  color = mix(color, vec3(0.34, 0.47, 0.23), smoothstep(-0.01, -0.1, rise));
-  gl_FragColor = vec4(color, 1.0);
+  gl_FragColor = vec4(air(vec3(0.84, 0.87, 0.81), vec3(0.23, 0.51, 0.8),
+                          vec3(1.0, 0.84, 0.58), vec3(0.64, 0.49, -0.59), 0.46), 1.0);
 }
-`;
-
-export const NIGHT_FRAGMENT = `
-${SKY_NOISE}
+`,
+  sun: AIR + `
 void main(void) {
-  vec3 way = normalize(vPlace - cameraPosition);
-  float rise = way.y;
-  vec3 color = mix(vec3(0.24, 0.17, 0.27), vec3(0.025, 0.035, 0.1), pow(clamp(rise * 1.3, 0.0, 1.0), 0.5));
-  vec2 field = way.xz / (abs(rise) + 0.35) * 46.0;
-  float star = hash(floor(field));
-  float spot = length(fract(field) - 0.5);
-  color += vec3(0.9, 0.95, 1.0) * step(0.965, star) * smoothstep(0.22, 0.0, spot) * smoothstep(0.08, 0.4, rise);
-  float moon = dot(way, normalize(vec3(-0.5, 0.5, 0.7)));
-  color = mix(color, vec3(0.96, 0.95, 0.88) * (0.85 + 0.2 * noise(way.xy * 40.0)), smoothstep(0.9982, 0.9986, moon));
-  color += vec3(0.35, 0.4, 0.55) * pow(max(0.0, moon), 60.0) * 0.35;
-  color = mix(color, color * 0.75 + vec3(0.1, 0.08, 0.13), smoothstep(0.5, 0.75, layers(way.xz / (max(rise, 0.02) + 0.3) * 1.5)) * smoothstep(0.0, 0.3, rise));
-  gl_FragColor = vec4(color, 1.0);
+  gl_FragColor = vec4(air(vec3(0.99, 0.83, 0.64), vec3(0.27, 0.54, 0.78),
+                          vec3(1.0, 0.82, 0.41), vec3(-0.57, 0.76, 0.31), 0.59), 1.0);
 }
-`;
+`,
+  winter: AIR + `
+void main(void) {
+  gl_FragColor = vec4(air(vec3(0.91, 0.8, 0.82), vec3(0.27, 0.34, 0.58),
+                          vec3(1.0, 0.74, 0.53), vec3(0.89, 0.19, 0.41), 0.39), 1.0);
+}
+`,
+} as const satisfies Readonly<Record<string, string>>;

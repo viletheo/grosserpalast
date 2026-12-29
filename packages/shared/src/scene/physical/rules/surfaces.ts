@@ -1,7 +1,7 @@
 import type { Vector } from "../../space/types/vector.js";
 import { DOWN, UP } from "../constants/directions.js";
 import { GEOMETRY } from "../constants/geometry.js";
-import { PAINT } from "../constants/paint.js";
+import { OUTSIDE } from "../constants/outside.js";
 import type { Baked, Lighting, Look, Surface } from "../types/surface.js";
 import { lightAt } from "./light.js";
 import { painted } from "./solids.js";
@@ -38,7 +38,7 @@ export const shell = ({
       points,
       facing,
       part: "plain",
-      color: PAINT.outside,
+      color: OUTSIDE,
       glow,
       solid: false,
     });
@@ -75,7 +75,7 @@ export const under = (points: readonly Vector[]): Surface => ({
   points: points.map((point) => raise(point, -GEOMETRY.thickness)),
   facing: DOWN,
   part: "plain",
-  color: PAINT.outside,
+  color: OUTSIDE,
   glow: 0.5,
   solid: false,
 });
@@ -107,7 +107,3 @@ export const bake = (surfaces: readonly Surface[], lighting: Lighting): Baked[] 
   }));
 
 export const base = (points: readonly Vector[]): Surface[] => [under(points)];
-
-export const lid = (points: readonly Vector[], { part, color }: Look): Surface[] => [
-  { points, facing: DOWN, part, color, glow: 1 },
-];

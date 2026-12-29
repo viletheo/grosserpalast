@@ -191,13 +191,13 @@ The server decides everything about the map, and the client only draws it. What 
 
 ### Atoms
 
-An **atom** is a name and its values: `["desk", 0, { "at": [12, 0, 4, 1.57] }, 1.9, 3]`. It says what to build, which lights fall on it, where it goes and its measures. There are three tables of them, in `constants/atoms`:
+An **atom** is a name and its values: `["name", 0, { "at": [12, 0, 4, 1.57] }, 1.9, 3]`. It says what to build, which lights fall on it, where it goes and its measures. There are three tables of them, in `constants/atoms`:
 
 | Table | What it has | How it is solid |
 | --- | --- | --- |
-| `OBJECTS` | Whole things: a desk, a tree, a lamp, a stretch of pipe | Only through its hulls |
-| `PARTS` | Stretches of the building: walls, floors, ceilings, stairs, doorways | By itself |
-| `BACKDROPS` | What is seen far away: the land, the buildings of a city | Never |
+| `OBJECTS` | Whole things, from a lamp to a stretch of pipe | Only through its hulls |
+| `PARTS` | Stretches of the place itself: walls, floors, ceilings and stairs | By itself |
+| `BACKDROPS` | What surrounds a place, such as the land, and the invisible fence where it ends | The land and the fence by themselves, and the rest through its hulls |
 
 - **An atom is plain data** and is always built in the same way.
 - **Objects have a few variants.** The server says which one, as the last value.
@@ -205,12 +205,11 @@ An **atom** is a name and its values: `["desk", 0, { "at": [12, 0, 4, 1.57] }, 1
 
 ### Blocks
 
-A **block** is a group of atoms with their lamps. A **backdrop** is what surrounds a place: the land or the city, its trees and its hour. Both have a key that depends on what they contain, so the same key is always the same thing.
+A **block** is a group of atoms with their lamps. A **backdrop** is what surrounds a place: the land, what is on it and its climate. Both have a key that depends on what they contain, so the same key is always the same thing.
 
 - **Blocks are built in a worker,** so the game never stops while they are prepared. `rules/block` turns a block into meshes and into the triangles that the player can touch.
 - **Light is worked out when building** and stored in the color of each point, so hundreds of lamps cost nothing while the game runs.
-- **Signs are drawn with strokes,** so only the letters in the list can be used.
-- **Trees and the objects of the roofs are copies** of a few models drawn at once.
+- **What is repeated far away is a set of copies** of a few models, in `SCENERY`, all drawn at once. The ones that can be reached are solid through their hulls, and the message says how many they are.
 
 ### Places
 
@@ -223,14 +222,75 @@ A player only receives the place where it is and what is right after it:
 
 - **A place is shown when everything in it is built.** Until then the previous one stays, with its exits closed.
 - **What comes next is prepared in advance,** so it is usually ready before the player arrives.
-- **A place can have two sides,** the inside and the outside of a building, which are never shown at once. It comes with some marks, and the nearest one to the player says which side it sees.
+- **A place can have two sides,** the inside and the outside, which are never shown at once. It comes with some marks, and the nearest one to the player says which side it sees.
 - **An exit that leads to something that is not there is closed** with an invisible wall.
 - **The position of a player is not part of the scene.** It has its own messages. If the server moves the player to another place, it arrives when that place is shown.
+
+### Things that move
+
+What moves is not in a block. It is made of **graphics:** each one has an id, a shape, a color, a material, and may have another one above it. `Entities.change` says them the first time, and after that only what changes: for each graphic, the properties that are different, and the ids of what is gone. Whatever is not said is as usual, in `GRAPHIC`.
+
+The client keeps those graphics and draws them, and decides nothing about them.
+
+- **The one at the top says where it will be,** in `motion`: points with a moment each, and the velocity at which it arrives and leaves. In each frame the client looks at the clock of the server and puts it where it has to be, in the curve between two points, with an animation of Babylon. New points are added to the ones it already has. Without any, it is not drawn.
+- **`bends` says how it changes its shape,** and when: along which axis, how much, and which point stays. With `isOwn` that axis turns with the thing. What is `soft` also gets longer the way it goes.
+- **One that is below can turn by itself** around one axis, in `turning`, with its own points in time. It carries the ones below it.
+- **`voices` and `hum` say what it sounds like,** and when. See [Sound](#sound).
+- **They are not solid.**
+
+A graphic is made of a shape and a material. `rules/forms` turns shapes into triangles: boxes with cut edges, turned pieces, flat plates. All have flat faces. It can be `rough`: its corners move a little, always in the same way for the same one, and it never opens. `FINISHES` has the materials, such as wood, metal or leather. Each one is a pattern that the graphics card draws once, so there are no images to download. The ones that do not turn by themselves are joined to the one above, and there is one mesh for each material.
+
+### Sound
+
+A sound never travels: only which one it is and how to play it. `voices` are the ones that begin at a moment, and `hum` the ones that go on, with keys like those of the motion. The client decides nothing about them: it prepares each one for its moment, and plays it from the place of its graphic. The only thing that is its own is from which side it is heard, because that depends on where one looks.
+
+**What the place does to a sound also comes as numbers.** `Sound.hear` brings the echo of where one is, and for each part of the space how loud and how dull it is heard from there, and from which corner. Each area comes only once, and after that only its number. The synthesizer makes the echo out of those numbers, so it is not a recording either.
+
+They are in `packages/synth`, with their files and [their credits](../packages/synth/CREDITS.md). What rolls or rubs has no recording: it is made of the sounds of the two that touch. Nothing sounds until something is pressed, because browsers do not allow it before.
+
+### Buttons
+
+The client is a remote control. It has a few buttons, `a`, `b`, `x` and `y`, and it does not know what they do.
+
+- **A button is always sent,** with the moment that was on the screen.
+- **The server may have said before what will be seen** if a button is pressed. It is a change of graphics like any other, with its moments counted from the press, and the client keeps it without showing it.
+- **Some of them are held.** What was said before says for how long, and between which two paces its things go along the look depending on that time. The reticle opens while it is held.
+- **If there is one, it is shown at once, as a layer.** What the server has said is kept below, untouched. `domain/factories/shown-scene` has both, and the view only draws the result.
+- **What the scene says always wins.** If something else moves what a layer shows, the layer lets go of it at once.
+- **The layer goes away when the server settles it,** in the same message that brings what really happened, or by itself after a second. If both are not in the same place, the thing goes from one to the other in 150 ms.
+
+**The clock of the server is heard often.** Each position that is sent brings back its time, and the client keeps the one that arrived the fastest.
+
+### Catalogs
+
+What can be named by number is in a catalog, made with `createCatalog`. **Nobody chooses the number:** it is calculated from the place of each entry, its folder and its name, so it is always the same and can be sent and stored. Two entries with the same number are an error when the application starts.
+
+### Daylight
+
+A block can have a `sun`: where its light goes, its color, and the windows it comes through. The light of a room is worked out in advance, but this one is real, because what moves crosses it.
+
+- **The windows are a picture that the sun projects,** with their bars and the shade of the leaves outside. That is why the shape on the floor is always the one of the window.
+- **The room is drawn again on top of itself,** only with that light, and it is added to what was there.
+- **Objects cast shadows, and walls do not.** Neither do windows.
+- **The haze looks at the same picture** in some points along each line of sight.
+- **While it is seen, the lights of the game change** to match the room, and they return when it is not.
+
+### Light of what moves
+
+What moves is drawn with the same formula as the walls, so it belongs to the place where it is:
+
+- **Each block brings its lights,** `source`, and `createSpotLights` works out how much of them arrives to a spot from its six sides. It is done once, the first time that something passes, and it is kept.
+- **It goes softly from one spot to the next,** and only a few new spots are worked out in each frame.
+- **The sun of a window is a shape,** worked out in each pixel from the measures of its panes. It is the same for a wall and for a body that crosses it.
+- **The sun that enters comes back,** in `rules/bounce`: a lamp where each window lands, and more base light for the room.
+- In the maps that have no baked light, things keep their own materials.
 
 ### Adding an object
 
 1. Write its function in `rules/decor`: it receives where it goes and its measures, and returns surfaces.
 2. Add it to `OBJECTS`.
+
+Textures are in `TEXTURES`, and the light, the haze and the sky of each climate in `SUNS`, `HAZE` and `SKIES`.
 
 ## The player
 
@@ -261,7 +321,7 @@ The start of the id is shown both over each ghost and next to each message, so i
 
 ### What is solid
 
-Floors, walls, ceilings and barriers are solid. Decoration is not, unless it is big enough to be an obstacle. In that case it has a simple hidden shape of the same size, which is the only thing the player touches.
+Floors, walls, ceilings, barriers and the land around a place are solid. The land can only be touched from the side that shows it. Decoration is not, unless it is big enough to be an obstacle. In that case it has a simple hidden shape of the same size, which is the only thing the player touches.
 
 ## Connection
 

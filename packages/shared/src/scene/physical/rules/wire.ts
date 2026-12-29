@@ -3,7 +3,7 @@ import type { PathPoint } from "../../space/types/path.js";
 import type { Vector } from "../../space/types/vector.js";
 import type { Atom, BackdropAtom } from "../types/atom.js";
 import type { SentAtom, SentBackdrop, SentBlock } from "../types/block.js";
-import type { Crowd } from "../types/outdoors.js";
+import type { ReachedCrowd } from "../types/outdoors.js";
 import type { Frame, Lighting } from "../types/surface.js";
 
 export const rounded = (value: number, digits = 3): number => {
@@ -83,9 +83,10 @@ export const lightingOf = (
 export const backdropAtomsOf = ({ atoms }: SentBackdrop): BackdropAtom[] =>
   atoms.map(([name, ...args]) => ({ name, args: args.map(unpack) }) as unknown as BackdropAtom);
 
-export const crowdsOf = ({ crowds }: SentBackdrop): Crowd[] =>
-  crowds.map(([name, places]) => ({
+export const crowdsOf = ({ crowds }: SentBackdrop): ReachedCrowd[] =>
+  crowds.map(([name, places, reached]) => ({
     name,
+    reached,
     placements: Array.from({ length: places.length / 8 }, (_, index) => {
       const [x = 0, y = 0, z = 0, turn = 0, size = 1, r = 1, g = 1, b = 1] = places.slice(
         index * 8,

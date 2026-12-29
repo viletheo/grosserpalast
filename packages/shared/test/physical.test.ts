@@ -2,15 +2,40 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine.js";
 import { Scene as GameScene } from "@babylonjs/core/scene.js";
+import { SCENERY } from "@rabbithxle/shared/scene/physical/constants/scenery";
+import { SKIES } from "@rabbithxle/shared/scene/physical/constants/skies";
 import { createGameWorld } from "@rabbithxle/shared/scene/physical/factories/game-world";
 import { buildBlock, buildSentBackdrop } from "@rabbithxle/shared/scene/physical/rules/block";
 import type { SentBackdrop, SentBlock } from "@rabbithxle/shared/scene/physical/types/block";
+import type { Climate, SceneryName } from "@rabbithxle/shared/scene/physical/types/outdoors";
+
+const LOOK = { part: "plain", color: [1, 1, 1], scale: 1 } as const;
+
+const FAR = (Object.keys(SCENERY) as SceneryName[])[0] as SceneryName;
+
+const CLIMATE = (Object.keys(SKIES) as Climate[])[0] as Climate;
 
 const blockAt = (key: string, x: number): SentBlock => ({
   key,
   atoms: [
-    ["crate", 0, { at: [x, 0, 0, 0] }, 1],
-    ["desk", 0, { at: [x, 0, 4, 1.57] }, 1.9, 3],
+    [
+      "wall",
+      0,
+      {
+        line: [
+          [x + 1, 0, 0],
+          [x, 0, 0],
+          [x - 1, 0, 0],
+        ],
+        start: 0,
+        first: 0,
+        last: 2,
+        outer: null,
+        skins: null,
+      },
+      { look: LOOK, height: 3, trim: null, barrier: null },
+    ],
+    ["strut", 0, [x, 0, 0], [x, 2, 0], 0.1, [1, 1, 1]],
   ],
   shared: [],
   lamps: [[x, 3, 0, 1, 1, 1, 1]],
@@ -21,7 +46,7 @@ const blockAt = (key: string, x: number): SentBlock => ({
 
 const backdrop: SentBackdrop = {
   key: "hills",
-  hour: "day",
+  climate: CLIMATE,
   atoms: [
     [
       "land",
@@ -33,11 +58,12 @@ const backdrop: SentBackdrop = {
         heights: Array(25).fill(-1),
         colors: Array(25).fill(0x447722),
         hidden: [5],
+        isSolid: true,
       },
-      { part: "ground", color: [1, 1, 1], scale: 2 },
+      LOOK,
     ],
   ],
-  crowds: [["farPine", [40, 0, 40, 0, 1, 1, 1, 1, 50, 0, 40, 1, 1, 1, 1, 1]]],
+  crowds: [[FAR, [40, 0, 40, 0, 1, 1, 1, 1, 50, 0, 40, 1, 1, 1, 1, 1], 2]],
 };
 
 const setup = () => {
@@ -83,10 +109,10 @@ test("only the side where the player is can be seen, with its sky", () => {
   });
   const inside = shownIn(game, "block");
   assert.ok(inside > 0 && shownIn(game, "outdoors") === 0 && game.fogDensity === 0);
-  assert.ok(!game.getMeshByName("farPine-day")?.isEnabled());
+  assert.ok(!game.getMeshByName(`${FAR}-${CLIMATE}`)?.isEnabled());
   world.look([55, 1, 0]);
   assert.ok(shownIn(game, "outdoors") > 0 && game.fogDensity > 0);
-  assert.ok(game.getMeshByName("farPine-day")?.isEnabled());
+  assert.ok(game.getMeshByName(`${FAR}-${CLIMATE}`)?.isEnabled());
   assert.ok(world.near([-0.5, 1, 4.9], [0.5, 2, 5.1]).length >= 2);
   world.look([1, 1, 0]);
   assert.deepEqual([shownIn(game, "block"), shownIn(game, "outdoors")], [inside, 0]);
@@ -104,4 +130,27 @@ test("what is not kept leaves nothing behind, except what is being shown", () =>
   assert.equal(game.meshes.length, count);
   world.dispose();
   assert.equal(game.meshes.length, 0);
+});
+
+test("what surrounds a place can only be touched from the side that shows it", () => {
+  const { world } = setup();
+  world.addBlock(buildBlock(blockAt("in", 0)));
+  world.addBlock(buildBlock(blockAt("out", 60)));
+  world.addBackdrop(buildSentBackdrop(backdrop));
+  const ground = () => world.near([14, -2, 14], [15, 0, 15]).length;
+  world.look([0, 1, 0]);
+  world.show({
+    sides: [
+      { blocks: ["in"], backdrop: null },
+      { blocks: ["out"], backdrop: "hills" },
+    ],
+    marks: [
+      [0, 0, 0, 0],
+      [60, 0, 0, 1],
+    ],
+    closed: [],
+  });
+  assert.equal(ground(), 0);
+  world.look([55, 1, 0]);
+  assert.ok(ground() > 0);
 });

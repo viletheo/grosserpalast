@@ -8,4 +8,5 @@ export type PlayerView = {
 
 export type Player = PlayerView & {
   readonly id: string;
+  readonly name?: string | undefined;
 };

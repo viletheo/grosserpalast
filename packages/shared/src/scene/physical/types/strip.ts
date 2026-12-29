@@ -1,8 +1,8 @@
 import type { PathPoint } from "../../space/types/path.js";
-import type { Hour } from "./outdoors.js";
+import type { Climate } from "./outdoors.js";
 import type { Vector } from "../../space/types/vector.js";
 import type { Frame, Look, Rgb } from "./surface.js";
-import type { Hedge, WallLook } from "./wall.js";
+import type { Bulk, WallLook } from "./wall.js";
 
 export type Stop = {
   readonly point: PathPoint;
@@ -11,7 +11,7 @@ export type Stop = {
   readonly along: number;
   readonly drops?: readonly number[];
   readonly insets?: readonly (readonly number[])[];
-  readonly hedges?: readonly Hedge[];
+  readonly bulks?: readonly Bulk[];
 };
 
 export type Hall = {
@@ -25,7 +25,6 @@ export type HallLook = {
   readonly trail: Rgb | null;
   readonly stripe: Rgb | null;
   readonly ceiling: Look;
-  readonly panels: number;
   readonly wall: WallLook;
   readonly isStepped: boolean;
 };
@@ -57,7 +56,7 @@ export type RunLook = {
   readonly wall: readonly RunLayer[];
   readonly ceiling: readonly RunLayer[];
   readonly tread: Look;
-  readonly sky: Hour;
+  readonly sky: Climate;
   readonly base: number;
   readonly crest: Look;
   readonly tall: number;
@@ -88,10 +87,4 @@ export type QuiltPoint = {
   readonly along: number;
   readonly shade: number;
   readonly side: number;
-};
-
-export type Shore = {
-  readonly frame: Frame;
-  readonly width: number;
-  readonly glow: number;
 };

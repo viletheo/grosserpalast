@@ -19,11 +19,12 @@ export const buildAtom = ({ name, args }: Atom): Surface[] => {
   return isOneOf(OBJECTS, name) ? loose(build(OBJECTS[name])) : build(PARTS[name]);
 };
 
-export const buildBackdrop = ({ hour, atoms }: Pick<Outdoors, "hour" | "atoms">): Baked[] =>
-  sunlit(
-    atoms.flatMap(({ name, args }: BackdropAtom) => {
-      const build: (...input: never[]) => Surface[] = BACKDROPS[name];
-      return build(...(args as unknown as never[]));
-    }),
-    SUNS[hour],
-  );
+export const surfacesAround = (atoms: readonly BackdropAtom[]): Surface[] =>
+  atoms.flatMap(({ name, args }) => {
+    const build: (...input: never[]) => Surface[] = BACKDROPS[name];
+    const surfaces = build(...(args as unknown as never[]));
+    return name === "land" ? surfaces : loose(surfaces);
+  });
+
+export const buildBackdrop = ({ climate, atoms }: Pick<Outdoors, "climate" | "atoms">): Baked[] =>
+  sunlit(surfacesAround(atoms), SUNS[climate]);
